@@ -84,9 +84,9 @@ def sentence_index_at(answer: str, pos: int) -> int:
     if not sentences:
         return 1
     cursor = 0
-    text = answer.strip()
+    # Regex match offsets refer to the original answer, including indentation.
     for num, sent in sentences:
-        idx = text.find(sent, cursor)
+        idx = answer.find(sent, cursor)
         if idx < 0:
             continue
         end = idx + len(sent)

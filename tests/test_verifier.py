@@ -40,6 +40,12 @@ class TestUnknownSource(unittest.TestCase):
         rules = [f.rule for f in r.findings]
         self.assertIn("cite/unknown-source", rules)
 
+    def test_indented_answer_keeps_unknown_citation_on_first_sentence(self) -> None:
+        r = verify(answer="  \n\t        First [missing]. Then done.", sources=[])
+        self.assertEqual([(f.rule, f.sentence) for f in r.findings], [
+            ("cite/unknown-source", 1),
+        ])
+
     def test_source_one_normalization(self) -> None:
         r = verify(
             answer='Revenue grew. "Q3 total revenue grew 18 percent year over year" [Source 1].',
@@ -103,6 +109,15 @@ class TestUngroundedQuote(unittest.TestCase):
         bad = [f for f in r.findings if f.rule == "cite/ungrounded-quote"]
         self.assertEqual(len(bad), 1)
         self.assertEqual(bad[0].severity, "error")
+
+    def test_indented_answer_keeps_quote_on_second_sentence(self) -> None:
+        r = verify(
+            answer="\n\t" + " " * 40 + 'Overview. "unverified quotation" [S1]. End.',
+            sources=[{"id": "S1", "text": "Unrelated source."}],
+        )
+        self.assertEqual([(f.rule, f.sentence) for f in r.findings], [
+            ("cite/ungrounded-quote", 2),
+        ])
 
     def test_short_quote_ignored(self) -> None:
         # Quotes under 12 chars are not checked by cite/ungrounded-quote.
