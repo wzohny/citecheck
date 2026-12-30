@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any, Mapping, Sequence
 
 from citecheck.normalize import (
@@ -47,6 +48,27 @@ def _quote_in_source(quote: str, source_text: str) -> bool:
     if needle in hay:
         return True
     return needle in normalize_quote(source_text)
+
+
+def verify_markdown(answer: str, *, strict: bool = False) -> CheckResult:
+    """Verify an answer with single-line Markdown footnote definitions."""
+    if not isinstance(answer, str):
+        raise TypeError("'answer' must be a string")
+
+    body: list[str] = []
+    sources: dict[str, Source] = {}
+    for line in answer.splitlines():
+        definition = re.fullmatch(r" {0,3}\[(\^[\w.-]+)\]:[ \t]*(\S.*)", line)
+        if definition is None:
+            body.append(line)
+            continue
+        label, text = definition.groups()
+        if label in sources:
+            raise ValueError(f"duplicate footnote definition: [{label}]")
+        # Keep the caret: verify already recognises [^1] and [1] as distinct IDs.
+        sources[label] = Source(id=label, text=text)
+
+    return verify("\n".join(body), list(sources.values()), strict=strict)
 
 
 def verify(
