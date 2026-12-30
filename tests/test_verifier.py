@@ -4,8 +4,42 @@ from __future__ import annotations
 
 import unittest
 
-from citecheck import verify
+from citecheck import verify, verify_markdown
 from citecheck.normalize import normalize_id, normalize_quote
+
+
+class TestMarkdown(unittest.TestCase):
+    def test_definitions_are_sources_not_claims_or_citations(self) -> None:
+        text = '"Revenue grew 18%" [^1]. Again [^1].\r\n\r\n[^1]: Revenue grew 18% in 2026.'
+        result = verify_markdown(text, strict=True)
+        self.assertTrue(result.ok)
+        self.assertEqual(result.citations_checked, 2)
+        self.assertEqual(result.sources_provided, 1)
+
+    def test_footnotes_reuse_quote_and_missing_source_checks(self) -> None:
+        text = '"Revenue grew 18%" [^1]. See [^2].\n\n[^1]: Costs fell.'
+        result = verify_markdown(text)
+        self.assertEqual(
+            {(f.rule, f.citation) for f in result.findings},
+            {("cite/ungrounded-quote", "[^1]"), ("cite/unknown-source", "[^2]")},
+        )
+
+    def test_unused_definition_respects_strict(self) -> None:
+        text = "Hello.\n\n[^1]: A fact from 2026."
+        self.assertEqual(verify_markdown(text).warnings, 1)
+        self.assertEqual(verify_markdown(text, strict=True).errors, 1)
+
+    def test_duplicate_definition_is_ambiguous(self) -> None:
+        with self.assertRaises(ValueError):
+            verify_markdown("See [^1].\n[^1]: One\n[^1]: Two")
+
+    def test_plain_verify_does_not_read_sources_from_the_answer(self) -> None:
+        self.assertFalse(verify("See [^1].\n[^1]: One", []).ok)
+
+    def test_numeric_label_does_not_supply_an_ordinary_source(self) -> None:
+        result = verify_markdown("[1] [^1].\n[^1]: One")
+        self.assertEqual(result.errors, 1)
+        self.assertEqual(result.findings[0].citation, "[1]")
 
 
 class TestNormalize(unittest.TestCase):

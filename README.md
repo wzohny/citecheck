@@ -34,6 +34,23 @@ result = verify(
 assert result.ok
 ```
 
+### Markdown footnotes (Python)
+
+When the sources are part of the answer, use the opt-in helper:
+
+```python
+from citecheck import verify_markdown
+
+result = verify_markdown('Sales rose 12% [^1].\n\n[^1]: Sales rose 12% in Q2.')
+assert result.ok
+```
+
+This treats single-line definitions as sources, not as claims or citations.
+Use labels such as `[^1]` or `[^sales-q2]`. Duplicate definitions raise
+`ValueError`. This is not a full Markdown parser: multiline definitions
+and fenced code blocks are not handled specially. To check against independently
+retrieved sources, keep using `verify` or the JSON CLI.
+
 ### CLI
 
 ```bash
